@@ -106,10 +106,16 @@ struct ConfigChecks {
         precondition(awg.mtu == profile.int("awg.mtu"))
         for server in publishedProfile.servers.dropFirst() {
             for connection in server.profile.connections where connection.usesXray {
+                let endpoint = server.profile.connectionProfile(connection)
                 let config = Configs.xray(server.profile, connection)
                 let object = try JSONSerialization.jsonObject(with: Data(config.utf8)) as! [String: Any]
                 let proxy = (object["outbounds"] as! [[String: Any]])[0]
-                precondition((proxy["settings"] as! [String: Any])["address"] as? String == server.profile.host)
+                precondition((proxy["settings"] as! [String: Any])["address"] as? String == endpoint.host)
+                if connection.builtin == .hy2 {
+                    precondition((proxy["settings"] as! [String: Any])["port"] as? Int == endpoint.int("hy2.port"))
+                    let stream = proxy["streamSettings"] as! [String: Any]
+                    precondition((stream["tlsSettings"] as! [String: Any])["pinnedPeerCertSha256"] as? String == endpoint.str("hy2.pinSha256"))
+                }
                 let file = destination.appendingPathComponent("server-\(server.id)-\(connection.id).json")
                 try config.write(to: file, atomically: true, encoding: .utf8)
                 try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
