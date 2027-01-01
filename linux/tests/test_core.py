@@ -12,6 +12,25 @@ from myvpn.model import (ProfileError, awg_config, connections, dns_servers, end
                          validate_profile, xray_config)
 
 
+class EnabledProtocolTests(unittest.TestCase):
+    def test_profile_filters_builtin_modes_and_keeps_custom_modes(self):
+        profile = fixture()
+        profile["enabledProtocols"] = ["HY2", "AWG"]
+        modes = [mode["id"] for mode in connections(profile)]
+        self.assertEqual(modes[:2], ["HY2", "AWG"])
+        self.assertEqual(modes[2:], [mode["id"] for mode in profile["extraXray"]])
+        for disabled in ("VLESS_TCP", "HY2_OBFS"):
+            with self.subTest(mode=disabled), self.assertRaises(ProfileError):
+                proxy_outbound(profile, disabled)
+
+    def test_invalid_protocol_lists_are_rejected(self):
+        for ids in ([], ["AWG", "AWG"], ["unknown"], [["HY2"]]):
+            profile = fixture()
+            profile["enabledProtocols"] = ids
+            with self.subTest(ids=ids), self.assertRaises(ProfileError):
+                validate_profile(profile)
+
+
 def fixture():
     profile = json.loads((Path(__file__).resolve().parents[2] / "config/example.json").read_text())
     profile["client"] = "linux"

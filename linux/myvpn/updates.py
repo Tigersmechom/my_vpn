@@ -13,6 +13,7 @@ from urllib.parse import urlsplit, urlunsplit
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from . import __version__
 from .model import MAX_DOCUMENT_BYTES, MAX_REVISION, ProfileError, parse_json, validate_profile
 
 BOOTSTRAP_FORMAT = "myvpn-bootstrap-v1"
@@ -120,7 +121,7 @@ def fetch_document(url):
     try:
         target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
         connection.request("GET", target, headers={"Accept": "application/json", "Cache-Control": "no-cache",
-                                                   "User-Agent": "MyVPN-Ubuntu/1.2.0"})
+                                                   "User-Agent": f"MyVPN-Ubuntu/{__version__}"})
         response = connection.getresponse()
         if response.status != 200:
             raise UpdateError("Сервер обновлений временно недоступен")

@@ -28,6 +28,7 @@ BUILTINS = [
     {"id": "HY2_OBFS", "title": "Hysteria2 + Salamander", "subtitle": "QUIC с обфускацией, UDP", "uses_xray": True},
     {"id": "AWG", "title": "AmneziaWG", "subtitle": "WireGuard с обфускацией, UDP", "uses_xray": False},
 ]
+BUILTIN_IDS = frozenset(mode["id"] for mode in BUILTINS)
 
 
 class ProfileError(ValueError):
@@ -177,7 +178,8 @@ def validate_profile(value):
     _bounded(value)
     if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > MAX_DOCUMENT_BYTES:
         _fail("Профиль слишком большой")
-    _object(value, {"version", "name", "client", "host", "dns", "vless", "awg", "hy2", "extraXray"},
+    _object(value, {"version", "name", "client", "host", "dns", "vless", "awg", "hy2", "extraXray",
+                    "enabledProtocols"},
             {"version", "client", "host", "dns", "vless", "awg", "hy2"})
     if type(value["version"]) is not int or value["version"] != 2:
         _fail("Требуется профиль My VPN версии 2")
@@ -185,6 +187,11 @@ def validate_profile(value):
         _fail("Некорректный идентификатор профиля")
     if "name" in value:
         _string(value["name"], limit=80)
+    if "enabledProtocols" in value:
+        ids = _list(value["enabledProtocols"], minimum=1, maximum=len(BUILTINS))
+        if (any(not isinstance(mode, str) or mode not in BUILTIN_IDS for mode in ids)
+                or len(set(ids)) != len(ids)):
+            _fail("Некорректный список включённых протоколов")
     _host(value["host"])
     dns_servers(value)
     v = _object(value["vless"], {"uuid", "sni", "publicKey", "shortId", "fingerprint", "tcpPort"},
@@ -418,7 +425,8 @@ def _validate_stream(stream):
 
 def connections(profile):
     p = validate_profile(profile)
-    return copy.deepcopy(BUILTINS) + [
+    enabled = p.get("enabledProtocols", BUILTIN_IDS)
+    return [mode.copy() for mode in BUILTINS if mode["id"] in enabled] + [
         {"id": extra["id"], "title": extra["title"],
          "subtitle": "Дополнительный режим Xray · " + extra["outbound"]["protocol"], "uses_xray": True}
         for extra in p.get("extraXray", [])]
@@ -426,6 +434,8 @@ def connections(profile):
 
 def proxy_outbound(profile, mode):
     p = validate_profile(profile)
+    if isinstance(mode, str) and mode in BUILTIN_IDS and mode not in p.get("enabledProtocols", BUILTIN_IDS):
+        _fail("Выбранный режим недоступен")
     if mode == "VLESS_TCP":
         v = p["vless"]
         return {"protocol": "vless", "settings": {"address": p["host"], "port": v["tcpPort"], "id": v["uuid"],
@@ -455,6 +465,8 @@ def _servers(outbound):
 def endpoint_hosts(profile, mode):
     p = validate_profile(profile)
     if mode == "AWG":
+        if mode not in p.get("enabledProtocols", BUILTIN_IDS):
+            _fail("Выбранный режим недоступен")
         return [p["host"]]
     return list(dict.fromkeys(server["address"] for server in _servers(proxy_outbound(p, mode))))
 

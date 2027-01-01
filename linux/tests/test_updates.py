@@ -151,6 +151,15 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(restored.revision, 3)
         self.assertEqual(active_snapshot["host"], "203.0.113.10")
 
+    def test_removed_builtin_selection_falls_back_to_an_enabled_mode(self):
+        self.store.select("HY2_OBFS")
+        profile = fixture()
+        profile["enabledProtocols"] = ["HY2", "AWG"]
+        self.assertTrue(self.store.apply_update({"profile": profile, "revision": 3}))
+        self.assertEqual(self.store.selected, "HY2")
+        self.assertEqual(Store(self.path, fixture(), bootstrap()).selected, "HY2")
+        self.assertEqual(Store(self.path.with_name("fresh.json"), profile, bootstrap()).selected, "HY2")
+
     def test_failed_atomic_commit_keeps_memory_and_previous_disk_revision(self):
         self.store.select("HY2")
         before = self.path.read_bytes()

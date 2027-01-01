@@ -78,7 +78,8 @@ class Store:
             raise StoreError("Профиль не совпадает с настройками обновления")
         self._lock = threading.RLock()
         self._state = {"format": "myvpn-state-v1", "profile": profile,
-                       "revision": self.bootstrap["minRevision"] if self.bootstrap else 0, "selected": "VLESS_TCP"}
+                       "revision": self.bootstrap["minRevision"] if self.bootstrap else 0,
+                       "selected": self._selection("VLESS_TCP", profile)}
         if self.path.exists() or self.path.is_symlink():
             state = _read_state(self.path)
             if (not isinstance(state, dict) or set(state) != {"format", "profile", "revision", "selected"}
@@ -99,8 +100,8 @@ class Store:
 
     @staticmethod
     def _selection(mode, profile):
-        ids = {item["id"] for item in connections(profile)}
-        return mode if isinstance(mode, str) and mode in ids else "VLESS_TCP"
+        ids = [item["id"] for item in connections(profile)]
+        return mode if isinstance(mode, str) and mode in ids else ids[0]
 
     @property
     def profile(self):

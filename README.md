@@ -9,6 +9,7 @@
 | Приложение | Маршрут | Hysteria 2 | AmneziaWG | VLESS + REALITY |
 |---|---|---|---|---|
 | Android и macOS | Италия | ✓ | ✓ | ✓ |
+| Ubuntu Desktop 24.04 (amd64) | Италия | ✓ | ✓ | ✓ |
 | macOS | США · Нью-Йорк | ✓ | ✓ | — |
 
 Нажмите **«Обновить конфигурацию»** для получения ревизии 25 на macOS или 24 на Android.
@@ -42,6 +43,7 @@ HTTPS, DNS, передача данных и выходной IP для кажд
   прежний сетевой компонент версии 5.
 - `dist/MyVPN-1.4.1-android-arm64.apk` — Android 7+, arm64.
 - `dist/MyVPN-1.4.1-android-universal.apk` — несколько архитектур Android.
+- `dist/MyVPN-1.3.0-ubuntu24.04-amd64.deb` — Ubuntu Desktop 24.04, Intel/AMD.
 - `dist/SHA256SUMS.txt` — контрольные суммы.
 
 Сборки персональные и содержат ключи VPN и обновлений, поэтому исключены из Git.
@@ -208,4 +210,4 @@ cd macos && ./build.sh
 Проверки конфигураций не создают TUN. Пользовательское подключение при серверных тестах
 не переключается: используются отдельные SOCKS-порты и userspace netstack.
 
-[Рабочий стол США](macos/desktop/README.md) · [Ubuntu-клиент предыдущей версии](linux/README.md)
+[Рабочий стол США](macos/desktop/README.md) · [Клиент Ubuntu](linux/README.md)

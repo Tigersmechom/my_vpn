@@ -13,10 +13,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+from myvpn import __version__ as VERSION
 from myvpn.model import validate_profile
 from myvpn.updates import validate_bootstrap
-
-VERSION = "1.2.0"
 
 
 def archive(files, epoch):
